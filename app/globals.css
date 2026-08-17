@@ -1,26 +1,215 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ---------------------------------------------------------------------------
+   Theme tokens
+   Colours and fonts live here and nowhere else. Never inline a raw hex in a
+   component — use the generated utilities (bg-bg, text-secondary, border-border)
+   or var(--color-*) in the two named ambient layers.
+   --------------------------------------------------------------------------- */
+
+@theme {
+  --color-bg: #0b0f0e;
+  --color-surface: #131917;
+  --color-text: #e8edea;
+  --color-secondary: #8a9691;
+  --color-accent: #4ade80;
+  --color-accent-hover: #86efac;
+  --color-border: #1f2724;
+  --color-outline: #2e3833;
+  --color-watermark: #1a211e;
+
+  /* Layout scale. --spacing-sg is the section gap, --spacing-gutter the page
+     inset; both are referenced as pt-sg / px-gutter rather than repeated. */
+  --container-page: 1080px;
+  --spacing-gutter: clamp(20px, 5vw, 48px);
+  --spacing-sg: clamp(72px, 11vw, 132px);
+  --spacing-sg-compact: clamp(48px, 7vw, 84px);
 }
 
+/* `inline` so the utilities emit the next/font family directly rather than a
+   var-of-a-var. --font-sans / --font-mono stay available to hand-written CSS. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans:
+    var(--font-instrument-sans), -apple-system, "Helvetica Neue", Helvetica,
+    sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* ---------------------------------------------------------------------------
+   Resets
+   These live in @layer base on purpose. Tailwind v4 emits utilities into the
+   `utilities` layer, and unlayered rules beat every layered rule regardless of
+   specificity — so an unlayered `a { color: ... }` would silently defeat every
+   text-* utility on a link.
+   --------------------------------------------------------------------------- */
+
+@layer base {
+  html {
+    scroll-padding-top: 96px;
+    color-scheme: dark;
+    background: var(--color-bg);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.7;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    color: var(--color-accent);
+    text-decoration: none;
+  }
+
+  a:hover {
+    color: var(--color-accent-hover);
+  }
+
+  a:focus-visible,
+  button:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 4px;
+    border-radius: 1px;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-bg);
+  }
+
+  /* Swapped for the custom pointer only while <Cursor> is actually mounted,
+     so touch devices and reduced-motion users keep the native cursor. */
+  body[data-custom-cursor],
+  body[data-custom-cursor] * {
+    cursor: none;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ---------------------------------------------------------------------------
+   Outlined display type
+   Fill is the page background, stroke colour comes from --stroke. Used by two
+   hero lines, the project numerals and the footer watermark.
+   --------------------------------------------------------------------------- */
+
+@layer components {
+  .outlined {
+    color: var(--color-bg);
+    -webkit-text-stroke: 1px var(--stroke, var(--color-outline));
+  }
+
+  .outlined-outline {
+    --stroke: var(--color-outline);
+  }
+
+  .outlined-accent {
+    --stroke: color-mix(in oklab, var(--color-accent) 55%, transparent);
+  }
+
+  .outlined-watermark {
+    --stroke: var(--color-watermark);
+  }
+
+  /* Project numerals warm toward accent while their card is hovered/focused. */
+  .numeral {
+    transition: -webkit-text-stroke-color 200ms ease;
+  }
+
+  .group:hover .numeral,
+  .group:focus-within .numeral {
+    --stroke: color-mix(in oklab, var(--color-accent) 60%, transparent);
+  }
+
+  /* Non-WebKit fallback: no stroke available, so fill with the stroke colour. */
+  @supports not (-webkit-text-stroke: 1px currentColor) {
+    .outlined {
+      color: var(--stroke, var(--color-outline));
+    }
+  }
+
+  /* Link underline draw. Plain CSS by design — never wrapped in motion. */
+  .link-draw {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 0 calc(100% - 1px);
+    background-size: 0% 1px;
+    transition: background-size 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .link-draw:hover,
+  .link-draw:focus-visible {
+    background-size: 100% 1px;
+  }
+
+  .link-draw-thick {
+    background-position: 0 calc(100% - 0.06em);
+    background-size: 0% 2px;
+    transition:
+      background-size 320ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 200ms ease;
+  }
+
+  .link-draw-thick:hover,
+  .link-draw-thick:focus-visible {
+    background-size: 100% 2px;
+  }
+
+  /* Film grain. Static SVG noise, so it costs nothing at runtime. */
+  .grain {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    pointer-events: none;
+    opacity: 0.05;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Keyframes
+   --------------------------------------------------------------------------- */
+
+@keyframes dotPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.28;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Reduced motion
+   Drops smooth scrolling, both ambient parallax layers, and every CSS
+   transform/transition. Opacity-only motion may remain, so the status dot keeps
+   a slow pulse. Framer-driven motion branches separately via useReducedMotion().
+   --------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  [data-spot],
+  [data-grid] {
+    display: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  [data-dot] {
+    animation: dotPulse 6s ease-in-out infinite !important;
+  }
 }

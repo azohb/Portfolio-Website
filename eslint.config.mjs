@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Design reference only — a dependency-free prototype, never ported.
+    "design_handoff_portfolio/**",
   ]),
 ]);
 

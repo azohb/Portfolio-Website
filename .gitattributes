@@ -1,0 +1,3 @@
+# GitHub Pages parses CNAME as a single bare hostname. A CRLF checkout appends
+# a stray carriage return to the domain and the custom domain silently fails.
+public/CNAME text eol=lf
